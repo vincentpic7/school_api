@@ -10,12 +10,6 @@ import (
 	"time"
 )
 
-type user struct {
-	Name string `json:"name"`
-	Age  string `json:"age"`
-	City string `json:"city"`
-}
-
 func rootHandler(w http.ResponseWriter, r *http.Request) {
 	// fmt.Fprintf(w, "Hello Root Route") // The same
 	w.Write([]byte("Hello Root Route"))
@@ -76,16 +70,6 @@ func execsHandler(w http.ResponseWriter, r *http.Request) {
 	case http.MethodGet:
 		w.Write([]byte("Hello GET Method on Execs Route"))
 	case http.MethodPost:
-		fmt.Println("Query:", r.URL.Query())
-		fmt.Println("name:", r.URL.Query().Get("name"))
-
-		// Parse form data (necessary for x-www-form-urlencoded)
-		err := r.ParseForm()
-		if err != nil {
-			return
-		}
-		fmt.Println("Form from POST methods:", r.Form)
-
 		w.Write([]byte("Hello POST Method on Execs Route"))
 	case http.MethodPut:
 		w.Write([]byte("Hello PUT Method on Execs Route"))
@@ -126,8 +110,11 @@ func main() {
 		Whitelist:                  []string{"sortBy", "sortOrder", "name", "age", "class"},
 	}
 
-	secureMux := mw.Hpp(hppOptions)(rl.Middleware(mw.Compression(mw.ResponseTimeMiddleware(mw.SecurityHeaders(mw.Cors(mux))))))
+	// Middlewares run from left to right
+	// secureMux := mw.Cors(rl.Middleware(mw.ResponseTimeMiddleware(mw.SecurityHeaders(mw.Compression(mw.Hpp(hppOptions)(mux))))))
 
+	// Middlewares run frmo  right to left
+	secureMux := applyMiddlewares(mux, mw.Hpp(hppOptions), mw.Compression, mw.SecurityHeaders, mw.ResponseTimeMiddleware, rl.Middleware, mw.Cors)
 	// Create custom server
 	server := &http.Server{
 		Addr:      port,
@@ -140,4 +127,14 @@ func main() {
 	if err != nil {
 		log.Fatalln("Error starting the server", err)
 	}
+}
+
+// Middleware is a function that wraps and http.Hanler with additional functionality
+type Middleware func(http.Handler) http.Handler
+
+func applyMiddlewares(handler http.Handler, middlewares ...Middleware) http.Handler {
+	for _, middleware := range middlewares {
+		handler = middleware(handler)
+	}
+	return handler
 }
