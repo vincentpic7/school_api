@@ -47,16 +47,12 @@ func teachersHandler(w http.ResponseWriter, r *http.Request) {
 		w.Write([]byte("Hello GET Method on Teachers Route"))
 	case http.MethodPost:
 		w.Write([]byte("Hello POST Method on Teachers Route"))
-		fmt.Println("Hello POST Method on Teachers Route")
 	case http.MethodPut:
 		w.Write([]byte("Hello PUT Method on Teachers Route"))
-		fmt.Println("Hello PUT Method on Teachers Route")
 	case http.MethodPatch:
 		w.Write([]byte("Hello PATCH Method on Teachers Route"))
-		fmt.Println("Hello PATCH Method on Teachers Route")
 	case http.MethodDelete:
 		w.Write([]byte("Hello DELETE Method on Teachers Route"))
-		fmt.Println("Hello DELETE Method on Teachers Route")
 	}
 }
 
@@ -64,19 +60,14 @@ func studentsHandler(w http.ResponseWriter, r *http.Request) {
 	switch r.Method {
 	case http.MethodGet:
 		w.Write([]byte("Hello GET Method on Students Route"))
-		fmt.Println("Hello GET Method on Students Route")
 	case http.MethodPost:
 		w.Write([]byte("Hello POST Method on Students Route"))
-		fmt.Println("Hello POST Method on Students Route")
 	case http.MethodPut:
 		w.Write([]byte("Hello PUT Method on Students Route"))
-		fmt.Println("Hello PUT Method on Students Route")
 	case http.MethodPatch:
 		w.Write([]byte("Hello PATCH Method on Students Route"))
-		fmt.Println("Hello PATCH Method on Students Route")
 	case http.MethodDelete:
 		w.Write([]byte("Hello DELETE Method on Students Route"))
-		fmt.Println("Hello DELETE Method on Students Route")
 	}
 }
 
@@ -84,19 +75,24 @@ func execsHandler(w http.ResponseWriter, r *http.Request) {
 	switch r.Method {
 	case http.MethodGet:
 		w.Write([]byte("Hello GET Method on Execs Route"))
-		fmt.Println("Hello GET Method on Execs Route")
 	case http.MethodPost:
+		fmt.Println("Query:", r.URL.Query())
+		fmt.Println("name:", r.URL.Query().Get("name"))
+
+		// Parse form data (necessary for x-www-form-urlencoded)
+		err := r.ParseForm()
+		if err != nil {
+			return
+		}
+		fmt.Println("Form from POST methods:", r.Form)
+
 		w.Write([]byte("Hello POST Method on Execs Route"))
-		fmt.Println("Hello POST Method on Execs Route")
 	case http.MethodPut:
 		w.Write([]byte("Hello PUT Method on Execs Route"))
-		fmt.Println("Hello PUT Method on Execs Route")
 	case http.MethodPatch:
 		w.Write([]byte("Hello PATCH Method on Execs Route"))
-		fmt.Println("Hello PATCH Method on Execs Route")
 	case http.MethodDelete:
 		w.Write([]byte("Hello DELETE Method on Execs Route"))
-		fmt.Println("Hello DELETE Method on Execs Route")
 	}
 }
 
@@ -123,10 +119,19 @@ func main() {
 
 	rl := mw.NewRateLimiter(5, time.Minute)
 
+	hppOptions := mw.HPPOptions{
+		CheckQuery:                 true,
+		CheckBody:                  true,
+		CheckBodyOnlyForContenType: "application/x-www-form-urlencoded",
+		Whitelist:                  []string{"sortBy", "sortOrder", "name", "age", "class"},
+	}
+
+	secureMux := mw.Hpp(hppOptions)(rl.Middleware(mw.Compression(mw.ResponseTimeMiddleware(mw.SecurityHeaders(mw.Cors(mux))))))
+
 	// Create custom server
 	server := &http.Server{
 		Addr:      port,
-		Handler:   rl.Middleware(mw.Compression(mw.ResponseTimeMiddleware(mw.SecurityHeaders(mw.Cors(mux))))),
+		Handler:   secureMux,
 		TLSConfig: tlsConfig,
 	}
 
