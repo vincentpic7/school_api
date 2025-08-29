@@ -1,10 +1,13 @@
 package main
 
 import (
+	"crypto/tls"
 	"fmt"
 	"log"
 	"net/http"
+	mw "restapi/internal/api/middlewares"
 	"strings"
+	"time"
 )
 
 type user struct {
@@ -42,7 +45,6 @@ func teachersHandler(w http.ResponseWriter, r *http.Request) {
 		fmt.Printf("Sortby: %v, Sort order: %v, Key: %v", sortby, sortorder, key)
 
 		w.Write([]byte("Hello GET Method on Teachers Route"))
-		// fmt.Println("Hello GET Method on Teachers Route")
 	case http.MethodPost:
 		w.Write([]byte("Hello POST Method on Teachers Route"))
 		fmt.Println("Hello POST Method on Teachers Route")
@@ -56,9 +58,6 @@ func teachersHandler(w http.ResponseWriter, r *http.Request) {
 		w.Write([]byte("Hello DELETE Method on Teachers Route"))
 		fmt.Println("Hello DELETE Method on Teachers Route")
 	}
-
-	// w.Write([]byte("Hello Teachers Route"))
-	// fmt.Println("Hello Teachers Route")
 }
 
 func studentsHandler(w http.ResponseWriter, r *http.Request) {
@@ -79,9 +78,6 @@ func studentsHandler(w http.ResponseWriter, r *http.Request) {
 		w.Write([]byte("Hello DELETE Method on Students Route"))
 		fmt.Println("Hello DELETE Method on Students Route")
 	}
-
-	w.Write([]byte("Hello Students Route"))
-	fmt.Println("Hello Students Route")
 }
 
 func execsHandler(w http.ResponseWriter, r *http.Request) {
@@ -102,25 +98,40 @@ func execsHandler(w http.ResponseWriter, r *http.Request) {
 		w.Write([]byte("Hello DELETE Method on Execs Route"))
 		fmt.Println("Hello DELETE Method on Execs Route")
 	}
-
-	w.Write([]byte("Hello Execs Route"))
-	fmt.Println("Hello Execs Route")
 }
 
 func main() {
 
 	port := ":3000"
 
-	http.HandleFunc("/", rootHandler)
+	cert := "cert.pem"
+	key := "key.pem"
 
-	http.HandleFunc("/teachers/", teachersHandler)
+	mux := http.NewServeMux()
 
-	http.HandleFunc("/students/", studentsHandler)
+	mux.HandleFunc("/", rootHandler)
 
-	http.HandleFunc("/execs/", execsHandler)
+	mux.HandleFunc("/teachers/", teachersHandler)
+
+	mux.HandleFunc("/students/", studentsHandler)
+
+	mux.HandleFunc("/execs/", execsHandler)
+
+	tlsConfig := &tls.Config{
+		MinVersion: tls.VersionTLS12,
+	}
+
+	rl := mw.NewRateLimiter(5, time.Minute)
+
+	// Create custom server
+	server := &http.Server{
+		Addr:      port,
+		Handler:   rl.Middleware(mw.Compression(mw.ResponseTimeMiddleware(mw.SecurityHeaders(mw.Cors(mux))))),
+		TLSConfig: tlsConfig,
+	}
 
 	fmt.Println("Server is running on port:", port)
-	err := http.ListenAndServe(port, nil)
+	err := server.ListenAndServeTLS(cert, key)
 	if err != nil {
 		log.Fatalln("Error starting the server", err)
 	}
