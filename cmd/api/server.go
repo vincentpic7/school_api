@@ -50,7 +50,7 @@ func main() {
 
 	// Middlewares run from right to left
 	// secureMux := utils.ApplyMiddlewares(mux, mw.Hpp(hppOptions), mw.Compression, mw.SecurityHeaders, mw.ResponseTimeMiddleware, rl.Middleware, mw.Cors)
-	secureMux := mw.SecurityHeaders(router.Router())
+	secureMux := mw.SecurityHeaders(router.MainRouter())
 
 	// Create custom server
 	server := &http.Server{
