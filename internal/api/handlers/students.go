@@ -45,7 +45,7 @@ func GetOneStudentHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	student, err := sqlconnect.GetTeacherByID(id)
+	student, err := sqlconnect.GetStudentByID(id)
 	if err != nil {
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 		return
@@ -221,7 +221,7 @@ func DeleteOneStudentHandler(w http.ResponseWriter, r *http.Request) {
 		Status string `json:"status"`
 		ID     int    `json:"id"`
 	}{
-		Status: "Teacher successfully deleted",
+		Status: "Student successfully deleted",
 		ID:     id,
 	}
 	json.NewEncoder(w).Encode(response)
@@ -236,7 +236,7 @@ func DeleteStudentsHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	deletedIds, err := sqlconnect.DeleteTeachers(ids)
+	deletedIds, err := sqlconnect.DeleteStudents(ids)
 	if err != nil {
 		http.Error(w, err.Error(), http.StatusBadRequest)
 		return
@@ -247,7 +247,7 @@ func DeleteStudentsHandler(w http.ResponseWriter, r *http.Request) {
 		Status     string `json:"status"`
 		DeletedIDs []int  `json:"deleted_ids"`
 	}{
-		Status:     "Teachers successfully deleted",
+		Status:     "Students successfully deleted",
 		DeletedIDs: deletedIds,
 	}
 
