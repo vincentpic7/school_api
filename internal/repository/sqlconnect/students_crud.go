@@ -77,7 +77,7 @@ func AddStudentsDBHandler(newStudent []models.Student) ([]models.Student, error)
 
 	addedStudents := make([]models.Student, len(newStudent))
 	for i, newStudent := range newStudent {
-		values := getStructValues(newStudent)
+		values := utils.GetStructValues(newStudent)
 		res, err := stmt.Exec(values...)
 		if err != nil {
 			fmt.Printf("This are the values: %v\n", values)
@@ -91,20 +91,6 @@ func AddStudentsDBHandler(newStudent []models.Student) ([]models.Student, error)
 		addedStudents[i] = newStudent
 	}
 	return addedStudents, nil
-}
-
-func getStructValues(model interface{}) []interface{} {
-	modelValue := reflect.ValueOf(model)
-	modelType := modelValue.Type()
-	values := []interface{}{}
-	for i := 0; i < modelType.NumField(); i++ {
-		dbTag := modelType.Field(i).Tag.Get("db")
-		if dbTag != "" && dbTag != "id,omitempty" {
-			values = append(values, modelValue.Field(i).Interface())
-		}
-	}
-	log.Println("Values:", values)
-	return values
 }
 
 func UpdateStudent(id int, updatedStudent models.Student) (models.Student, error) {
