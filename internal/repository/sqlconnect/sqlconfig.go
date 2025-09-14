@@ -11,7 +11,6 @@ import (
 func ConnectDb() (*sql.DB, error) {
 	// No need to pass the database name if we are only going to connect to one database
 
-	fmt.Println("Trying to connect to MariaDB")
 	// err := godotenv.Load()
 	// if err != nil {
 	// 	return nil, err
@@ -28,6 +27,5 @@ func ConnectDb() (*sql.DB, error) {
 		// panic(err)
 		return nil, err
 	}
-	fmt.Println("Connected to MariaDB")
 	return db, nil
 }

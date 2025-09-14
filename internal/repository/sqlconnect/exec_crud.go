@@ -1,13 +1,18 @@
 package sqlconnect
 
 import (
+	"crypto/rand"
 	"database/sql"
+	"encoding/base64"
+	"errors"
 	"fmt"
 	"net/http"
 	"reflect"
 	"restapi/internal/models"
 	"restapi/pkg/utils"
 	"strconv"
+
+	"golang.org/x/crypto/argon2"
 )
 
 func GetExecsDbHandler(execs []models.Exec, r *http.Request) ([]models.Exec, error) {
@@ -77,6 +82,21 @@ func AddExecsDBHandler(newExec []models.Exec) ([]models.Exec, error) {
 
 	addedExecs := make([]models.Exec, len(newExec))
 	for i, newExec := range newExec {
+
+		if newExec.Password == "" {
+			return nil, utils.ErrorHandler(errors.New("password is blank"), "please enter password")
+		}
+		salt := make([]byte, 16)
+		_, err := rand.Read(salt)
+		if err != nil {
+			return nil, utils.ErrorHandler(errors.New("failed to generate salt"), "error adding data")
+		}
+
+		hash := argon2.IDKey([]byte(newExec.Password), salt, 1, 64*1024, 4, 32)
+		saltBase64 := base64.StdEncoding.EncodeToString(salt)
+		hashBase64 := base64.StdEncoding.EncodeToString(hash)
+		encodeHash := fmt.Sprintf("%s.%s", saltBase64, hashBase64)
+		newExec.Password = encodeHash
 
 		values := utils.GetStructValues(newExec)
 		res, err := stmt.Exec(values...)
@@ -234,4 +254,23 @@ func DeleteOneExec(id int) error {
 		return utils.ErrorHandler(err, "Execs not found")
 	}
 	return nil
+}
+
+func GetUserByUsername(username string) (*models.Exec, error) {
+	db, err := ConnectDb()
+	if err != nil {
+		return nil, utils.ErrorHandler(err, "internal error")
+	}
+	defer db.Close()
+
+	user := &models.Exec{}
+	err = db.QueryRow(`SELECT id, first_name, last_name, email, username, password, inactive_status, role FROM execs WHERE username = ?`, username).Scan(
+		&user.ID, &user.FirstName, &user.LastName, &user.Email, &user.Username, &user.Password, &user.InactiveStatus, &user.Role)
+	if err != nil {
+		if err == sql.ErrNoRows {
+			return nil, utils.ErrorHandler(err, "user not found")
+		}
+		return nil, utils.ErrorHandler(err, "databse error")
+	}
+	return user, nil
 }
