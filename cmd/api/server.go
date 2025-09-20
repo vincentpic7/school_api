@@ -10,6 +10,7 @@ import (
 	"restapi/internal/api/router"
 	"restapi/internal/repository/sqlconnect"
 	"restapi/pkg/utils"
+	"time"
 
 	"github.com/joho/godotenv"
 )
@@ -37,25 +38,25 @@ func main() {
 		MinVersion: tls.VersionTLS12,
 	}
 
-	// rl := mw.NewRateLimiter(5, time.Minute)
+	rl := mw.NewRateLimiter(5, time.Minute)
 
-	// hppOptions := mw.HPPOptions{
-	// 	CheckQuery:                 true,
-	// 	CheckBody:                  true,
-	// 	CheckBodyOnlyForContenType: "application/x-www-form-urlencoded",
-	// 	Whitelist:                  []string{"sortBy", "sortOrder", "name", "age", "class"},
-	// }
+	hppOptions := mw.HPPOptions{
+		CheckQuery:                 true,
+		CheckBody:                  true,
+		CheckBodyOnlyForContenType: "application/x-www-form-urlencoded",
+		Whitelist:                  []string{"sortBy", "sortOrder", "name", "age", "class"},
+	}
 
 	// Middlewares run from left to right
 	// secureMux := mw.Cors(rl.Middleware(mw.ResponseTimeMiddleware(mw.SecurityHeaders(mw.Compression(mw.Hpp(hppOptions)(mux))))))
-
-	// Middlewares run from right to left
-	// secureMux := utils.ApplyMiddlewares(mux, mw.Hpp(hppOptions), mw.Compression, mw.SecurityHeaders, mw.ResponseTimeMiddleware, rl.Middleware, mw.Cors)
-	router := router.MainRouter()
-	// jwtMiddleware := mw.MiddlewaresExcludePaths(mw.JWTMiddleware, "/execs/login", "/execs/forgotpassword", "/execs/resetpassword/reset/")
 	// secureMux := jwtMiddleware(mw.SecurityHeaders(router))
 	// secureMux := mw.SecurityHeaders(router)
-	secureMux := mw.XSSMiddleware(router)
+	// secureMux := mw.XSSMiddleware(router)
+
+	router := router.MainRouter()
+	jwtMiddleware := mw.MiddlewaresExcludePaths(mw.JWTMiddleware, "/execs/login", "/execs/forgotpassword", "/execs/resetpassword/reset/")
+	// Middlewares run from right to left
+	secureMux := utils.ApplyMiddlewares(router, mw.SecurityHeaders, mw.Compression, mw.Hpp(hppOptions), mw.XSSMiddleware, jwtMiddleware, mw.ResponseTimeMiddleware, rl.Middleware, mw.Cors)
 
 	// Create custom server
 	server := &http.Server{
